@@ -1,26 +1,23 @@
-FROM golang:1.24.0 as builder
+FROM golang:1.24.0 AS builder
 
-# Define build env
-ENV GOOS linux
+WORKDIR /src
 
-# Add a work directory
-WORKDIR /app
-
-COPY . .
+COPY go.mod go.sum ./
 RUN go mod download
 
-# Build app
-RUN go build -ldflags "-linkmode external -extldflags -static" -o app cmd/dntp2/main.go
+COPY . .
 
-FROM alpine:3.23 as production
+ENV CGO_ENABLED=0
+ENV GOOS=linux
+ENV GOARCH=amd64
 
-# Add certificates
+RUN go build -trimpath -ldflags="-s -w" -o /out/app ./cmd/dntp2
+
+FROM alpine:3.23 AS production
 RUN apk add --no-cache ca-certificates
 
-# Copy built binary from builder
-COPY --from=builder app .
-
-# Exec built binary
-CMD ./app
+WORKDIR /app
+COPY --from=builder /out/app ./app
 
 EXPOSE 18889
+CMD ["./app"]
