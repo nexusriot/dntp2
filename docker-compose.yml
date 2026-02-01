@@ -1,0 +1,10 @@
+version: "3.9"
+
+services:
+  dntp2:
+    image: dntp2:latest
+    container_name: dntp2
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:18889:18889"
+    entrypoint: ["/bin/sh", "-c", "./app"]
